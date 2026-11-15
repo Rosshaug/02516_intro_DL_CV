@@ -1,0 +1,47 @@
+UNet parameters: 372,033
+
+Input 3 x 256 x 256   (C x H x W)
+  enc0  conv+ReLU                64 x  256 x  256
+  enc0  max-pool                 64 x  128 x  128
+  enc1  conv+ReLU                64 x  128 x  128
+  enc1  max-pool                 64 x   64 x   64
+  enc2  conv+ReLU                64 x   64 x   64
+  enc2  max-pool                 64 x   32 x   32
+  enc3  conv+ReLU                64 x   32 x   32
+  enc3  max-pool                 64 x   16 x   16
+  bottleneck conv+ReLU           64 x   16 x   16
+  dec0  upsample x2              64 x   32 x   32
+  dec0  concat skip enc3        128 x   32 x   32
+  dec0  conv+ReLU                64 x   32 x   32
+  dec1  upsample x2              64 x   64 x   64
+  dec1  concat skip enc2        128 x   64 x   64
+  dec1  conv+ReLU                64 x   64 x   64
+  dec2  upsample x2              64 x  128 x  128
+  dec2  concat skip enc1        128 x  128 x  128
+  dec2  conv+ReLU                64 x  128 x  128
+  dec3  upsample x2              64 x  256 x  256
+  dec3  concat skip enc0        128 x  256 x  256
+  dec3  conv (logits)             1 x  256 x  256
+
+Input 3 x 512 x 512   (C x H x W)
+  enc0  conv+ReLU                64 x  512 x  512
+  enc0  max-pool                 64 x  256 x  256
+  enc1  conv+ReLU                64 x  256 x  256
+  enc1  max-pool                 64 x  128 x  128
+  enc2  conv+ReLU                64 x  128 x  128
+  enc2  max-pool                 64 x   64 x   64
+  enc3  conv+ReLU                64 x   64 x   64
+  enc3  max-pool                 64 x   32 x   32
+  bottleneck conv+ReLU           64 x   32 x   32
+  dec0  upsample x2              64 x   64 x   64
+  dec0  concat skip enc3        128 x   64 x   64
+  dec0  conv+ReLU                64 x   64 x   64
+  dec1  upsample x2              64 x  128 x  128
+  dec1  concat skip enc2        128 x  128 x  128
+  dec1  conv+ReLU                64 x  128 x  128
+  dec2  upsample x2              64 x  256 x  256
+  dec2  concat skip enc1        128 x  256 x  256
+  dec2  conv+ReLU                64 x  256 x  256
+  dec3  upsample x2              64 x  512 x  512
+  dec3  concat skip enc0        128 x  512 x  512
+  dec3  conv (logits)             1 x  512 x  512
