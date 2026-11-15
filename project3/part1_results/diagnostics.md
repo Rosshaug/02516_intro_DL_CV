@@ -28,6 +28,12 @@ Report Table 2 "BCE_baseline": {'dice': 0.653, 'accuracy': 0.919, 'sensitivity':
 
 | run | val-optimal p | val Dice @0.5 | val Dice @opt | test Dice @0.5 | test Dice @val-opt |
 |---|---|---|---|---|---|
+| EncDec_drive_128_bce_e300_bs4_lr0.001_s0 | 0.10 | 0.104 | 0.257 | 0.101 | 0.250 |
+| EncDec_drive_128_bce_e300_bs4_lr0.001_s1 | 0.15 | 0.087 | 0.253 | 0.074 | 0.248 |
+| EncDec_drive_128_bce_e300_bs4_lr0.001_s2 | 0.05 | 0.141 | 0.253 | 0.143 | 0.242 |
+| EncDec_ph2_128_bce_e50_bs6_lr0.001_s0 | 0.65 | 0.914 | 0.917 | 0.917 | 0.919 |
+| EncDec_ph2_128_bce_e50_bs6_lr0.001_s1 | 0.60 | 0.912 | 0.914 | 0.921 | 0.924 |
+| EncDec_ph2_128_bce_e50_bs6_lr0.001_s2 | 0.40 | 0.923 | 0.924 | 0.921 | 0.924 |
 | UNet_drive_512_922f670b | 0.25 | 0.652 | 0.697 | 0.653 | 0.662 |
 | UNet_drive_512_bce_aug_e300_bs4_lr0.001 | 0.20 | 0.611 | 0.686 | 0.610 | 0.659 |
 | UNet_drive_512_bce_e300_bs4_lr0.001 | 0.30 | 0.726 | 0.747 | 0.703 | 0.709 |

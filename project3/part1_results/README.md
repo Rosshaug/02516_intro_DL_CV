@@ -1,8 +1,10 @@
 # Part 1 + loss ablation: material for the report
 
 These are the numbers for Table 1 (models × datasets × splits) and Table 2 (loss/augmentation ablation).
-They come from re-evaluating the saved checkpoints in `project3/weights/` under one protocol. Nothing was retrained.
-The run was job 30060223 on the DTU HPC (branch `eval-protocol`).
+They come from evaluating the saved checkpoints in `project3/weights/` under one protocol (branch `eval-protocol`,
+DTU HPC). The U-Net checkpoints were not retrained; they were only re-evaluated (job 30060223). The encoder-decoder
+was trained afterwards with `jobscripts/extra.sh` jobs 1–6 (job 30060405). All checkpoints were then evaluated
+together (job 30060415), and the U-Net numbers came out identical to the first evaluation.
 
 | File | What it is |
 |---|---|
@@ -28,10 +30,16 @@ via `jobscripts/eval.sh`. The scripts write to `project3/results/`, which is git
 
 ## 2. Runs: what each row is
 
-**Every row is a single training run (n = 1).** No run used a fixed seed. Seeds were only added to `train.py`
-later, for Part 2. The report currently says results are a mean over 3 seeds. **That is not true for Part 1 or
-the ablation and must be removed.** Report one run per configuration instead.
+**Every U-Net row is a single training run (n = 1).** No U-Net run used a fixed seed. Seeds were only added to
+`train.py` later, for Part 2. The report currently says results are a mean over 3 seeds. **That is not true for
+the U-Net rows or the ablation and must be removed.** Report one run per configuration instead. The exception is
+the encoder-decoder, which has 3 seeds (next bullet).
 
+- **Encoder-decoder (no skip connections):** 3 runs with seeds 0, 1, 2 (n = 3), reported as mean ± population std.
+  Input 128×128, the only size the model accepts. BCE, Adam with lr 1e-3, no augmentation. PH2: 50 epochs at
+  batch size 6. DRIVE: 300 epochs at batch size 4. Same hyper-parameters as the U-Net ablation runs, apart from
+  the input size. The seed sets the initialisation and batch order; the data splits are fixed and do not depend
+  on it. Like the U-Net, its 128² logits are upsampled to native size before scoring.
 - **"BCE baseline"** is the first U-Net run per dataset, the "pilot" checkpoint. It was trained with an earlier
   version of `train.py` that did not record epochs, batch size or learning rate. **Table 1 uses this run**, as the
   original report did.
@@ -45,20 +53,35 @@ the ablation and must be removed.** Report one run per configuration instead.
   applied **gamma jitter in [0.8, 1.2]**, which was removed from the code shortly afterwards.
 - **Weighted BCE:** `pos_weight = (1 − f) / f`, where f is the mean foreground fraction of the training masks.
 
-## 3. Table 1: U-Net, BCE, no augmentation ("BCE baseline" run)
+## 3. Table 1: BCE, no augmentation (U-Net: "BCE baseline" run, n = 1; encoder-decoder: n = 3, mean ± population std)
 
 | Dataset | Model (input) | Split | Dice | IoU | Acc. | Sens. | Spec. | Prec. |
 |---|---|---|---|---|---|---|---|---|
-| PH2 | Encoder-decoder (128²) | train / val / test | -- | -- | -- | -- | -- | -- |
+| PH2 | Encoder-decoder (128²), n = 3 | train | 0.953 ± 0.005 | 0.910 ± 0.009 | 0.968 ± 0.003 | 0.956 ± 0.012 | 0.974 ± 0.009 | 0.951 ± 0.015 |
+| PH2 | Encoder-decoder (128²), n = 3 | val | 0.916 ± 0.005 | 0.846 ± 0.008 | 0.953 ± 0.004 | 0.930 ± 0.012 | 0.962 ± 0.010 | 0.904 ± 0.021 |
+| PH2 | Encoder-decoder (128²), n = 3 | test | 0.920 ± 0.002 | 0.852 ± 0.003 | 0.955 ± 0.002 | 0.932 ± 0.023 | 0.964 ± 0.011 | 0.910 ± 0.024 |
 | PH2 | U-Net (256²) | train | 0.936 | 0.879 | 0.957 | 0.925 | 0.973 | 0.947 |
 | PH2 | U-Net (256²) | val | 0.922 | 0.856 | 0.958 | 0.909 | 0.976 | 0.936 |
 | PH2 | U-Net (256²) | test | 0.929 | 0.868 | 0.961 | 0.931 | 0.972 | 0.928 |
-| DRIVE | Encoder-decoder (128²) | train / val / test | -- | -- | -- | -- | -- | -- |
+| DRIVE | Encoder-decoder (128²), n = 3 | train | 0.231 ± 0.037 | 0.131 ± 0.024 | 0.884 ± 0.001 | 0.144 ± 0.029 | 0.987 ± 0.003 | 0.600 ± 0.001 |
+| DRIVE | Encoder-decoder (128²), n = 3 | val | 0.111 ± 0.022 | 0.059 ± 0.013 | 0.855 ± 0.005 | 0.069 ± 0.018 | 0.976 ± 0.008 | 0.311 ± 0.018 |
+| DRIVE | Encoder-decoder (128²), n = 3 | test | 0.106 ± 0.028 | 0.056 ± 0.016 | 0.851 ± 0.004 | 0.070 ± 0.022 | 0.966 ± 0.007 | 0.228 ± 0.031 |
 | DRIVE | U-Net (512²) | train | 0.700 | 0.539 | 0.936 | 0.614 | 0.981 | 0.815 |
 | DRIVE | U-Net (512²) | val | 0.652 | 0.484 | 0.923 | 0.542 | 0.982 | 0.819 |
 | DRIVE | U-Net (512²) | test | 0.653 | 0.485 | 0.919 | 0.597 | 0.966 | 0.719 |
 
-The encoder-decoder rows have no results (no checkpoint exists) and are left as `--`.
+Encoder-decoder test Dice per seed (s0, s1, s2): PH2 0.917, 0.921, 0.922; DRIVE 0.101, 0.074, 0.143.
+
+How to read it:
+- **PH2:** without skip connections and at half the resolution, the encoder-decoder reaches 0.920 ± 0.002 test
+  Dice, close to the U-Net (0.929). Lesions are large, smooth blobs, so fine spatial detail matters little.
+- **DRIVE:** the encoder-decoder largely fails (test Dice 0.106 ± 0.028, sensitivity 0.070). At 128² most
+  vessels are thinner than a pixel. Without skip connections the decoder has to rebuild them from an 8×8
+  bottleneck. Its test accuracy (0.851) is even below predicting "no vessel" everywhere (0.872 inside the FOV),
+  because the few vessel pixels it predicts are mostly wrong (precision 0.228). Training was not broken: the loss
+  fell for all 300 epochs, and the models only started predicting vessels after about epoch 150. From then on,
+  validation loss rose while training loss kept falling (over-fitting on 12 images). The U-Net's skip
+  connections and 512² input are what make thin structures recoverable.
 
 ## 4. Table 2: loss / augmentation ablation, test split
 
@@ -89,7 +112,7 @@ How to read it (n = 1 per row, so treat it as indicative, not as a ranking):
 | Table 1, DRIVE U-Net (test) | Dice 0.659, Acc 0.945, Sens 0.606, Spec 0.977 | 0.653, 0.919, 0.597, 0.966 (+ IoU 0.485, Prec 0.719) | Same checkpoint. The old numbers were computed at 512² over the whole image, including the black area outside the FOV. |
 | Table 2, DRIVE "BCE_baseline" | 0.653 / 0.919 / 0.597 / 0.966 | unchanged; add IoU 0.485, Prec 0.719 | Already followed the protocol |
 | Table 2, all rows | no IoU; no precision for DRIVE BCE + aug | IoU and precision for every row | |
-| Text | "mean over 3 seeds" | one run per configuration | See section 2 |
+| Text | "mean over 3 seeds" | one run per U-Net configuration; the encoder-decoder has 3 seeds | See section 2 |
 | Text | baseline "repeated once with a different initialisation" | the two BCE rows are two separate runs; the second's settings were not recorded | See section 2 |
 
 The values for the other rows are in `tables.tex`. Compare them with the current Overleaf tables row by row.
