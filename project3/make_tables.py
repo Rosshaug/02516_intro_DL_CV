@@ -37,7 +37,7 @@ NAMES = {'dice': 'Dice', 'iou': 'IoU', 'accuracy': 'Acc.', 'sensitivity': 'Sens.
 DS_NAME = {'ph2': 'PH2', 'drive': 'DRIVE'}
 MODEL_NAME = {'EncDec': 'Encoder-decoder', 'UNet': 'U-Net'}
 LOSS_NAME = {'bce': 'BCE', 'focal': 'Focal', 'wbce': 'Weighted BCE'}
-SET_NAME = {'seeded': 'seeded runs', 'unseeded': 'ablation run', 'pilot': 'pilot run (repeat)',
+SET_NAME = {'seeded': 'seeded runs', 'unseeded': 'ablation run', 'pilot': 'pilot run = report BCE_baseline',
             'unseeded+pilot': 'ablation + pilot run'}
 UNET_SIZE = {'ph2': 256, 'drive': 512}
 # Values currently in the report (for the old -> new comparison and the DRIVE discrepancy check)
@@ -96,10 +96,10 @@ def fmt(mean, std, n, tex):
 
 
 def pick(groups, dataset, model, size, loss='bce', augment=False, run_set=None):
-    """The group for one table cell. Without run_set: seeded runs if they exist, else the unseeded
-    ablation run (hyper-parameters recorded), else the pilot run."""
+    """The group for one table cell. Without run_set (Table 1): seeded runs if they exist, else the
+    pilot run (the run the original report's Table 1 used), else the unseeded ablation run."""
     cands = {k: v for k, v in groups.items() if k[:5] == (dataset, model, size, loss, augment)}
-    order = [run_set] if run_set else ['seeded', 'unseeded+pilot', 'unseeded', 'pilot']
+    order = [run_set] if run_set else ['seeded', 'unseeded+pilot', 'pilot', 'unseeded']
     for rs in order:
         hits = [(k, v) for k, v in cands.items() if k[5] == rs]
         if hits:
@@ -209,7 +209,7 @@ def main():
                                               ['seeded', 'unseeded', 'unseeded+pilot', 'pilot'].index(r[3])))
     for i, (d, loss, aug, rs_name) in enumerate(rows2):
         k, rs = pick(groups, d, 'UNet', UNET_SIZE[d], loss, aug, rs_name)
-        label = LOSS_NAME[loss] + {'pilot': ' (repeat)', 'seeded': ' (seeds)', 'unseeded+pilot': ' (2 runs)'}.get(rs_name, '')
+        label = LOSS_NAME[loss] + {'pilot': ' baseline', 'seeded': ' (seeds)', 'unseeded+pilot': ' (2 runs)'}.get(rs_name, '')
         if not rs:
             needs.append(f'Table 2, {DS_NAME[d]} {label}{" + aug" if aug else ""}: no checkpoint or result file.')
         elif len(rs) < TARGET_SEEDS:
