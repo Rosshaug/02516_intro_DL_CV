@@ -6,7 +6,7 @@ from PIL import Image
 import torchvision.transforms as T
 import torchvision.transforms.functional as TF
 
-DATA_PATH = '/dtu/datasets1/02516/DRIVE'
+DATA_PATH = os.environ.get('DRIVE_DATA', '/dtu/datasets1/02516/DRIVE')
 if not os.path.isdir(DATA_PATH):
     DATA_PATH = os.path.join(os.path.dirname(__file__), '../../../data/DRIVE')
 

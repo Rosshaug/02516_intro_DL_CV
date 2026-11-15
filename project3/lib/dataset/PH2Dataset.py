@@ -7,7 +7,7 @@ import torchvision.transforms as T
 
 from lib.clicks import sample_clicks, click_target
 
-DATA_PATH = '/dtu/datasets1/02516/PH2_Dataset_images'
+DATA_PATH = os.environ.get('PH2_DATA', '/dtu/datasets1/02516/PH2_Dataset_images')
 if not os.path.isdir(DATA_PATH):
     DATA_PATH = os.path.join(os.path.dirname(__file__), '../../../data/PH2')
 

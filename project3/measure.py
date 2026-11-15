@@ -51,20 +51,53 @@ def evaluate(model, loader, device, loss_fn=None):
 def evaluate_native(model, dataset, device):
     """Metrics at the original image resolution: logits are upsampled (bilinear) to the native
     label size and, if the dataset provides a field-of-view mask, only pixels inside it count."""
+    return metrics(collect_counts(model, dataset, device)['native_fov'][0.5])
+
+
+def _counts(pred, true, region):
+    return torch.stack([(pred & true & region).sum(), (pred & ~true & region).sum(),
+                        (~pred & true & region).sum(), (~pred & ~true & region).sum()]).double()[:, None]
+
+
+@torch.no_grad()
+def collect_counts(model, dataset, device, thresholds=(0.5,), modes=('native_fov',)):
+    """Confusion counts (tp, fp, fn, tn) pooled over the whole split, for several evaluation
+    variants and probability thresholds from a single forward pass per image.
+
+    Modes:
+      native_fov    logits upsampled (bilinear) to the native label size, FOV pixels only  <- report protocol
+      native_whole  native size, every pixel (identical to native_fov when there is no FOV mask)
+      model_whole   model input resolution, every pixel (what `evaluate` / train.py 'metrics' does)
+      model_fov     model input resolution, FOV mask resized (nearest) to it
+    Returns {mode: {threshold: counts tensor of shape (4, 1)}}.
+    """
     model.eval()
-    counts = 0
+    out = {m: {t: 0 for t in thresholds} for m in modes}
+    cuts = {t: torch.logit(torch.tensor(float(t))).item() for t in thresholds}  # p > t  <=>  logit > logit(t)
     for i in range(len(dataset)):
-        x, _ = dataset[i]
+        x, y = dataset[i]
         label, fov = dataset.native(i)
         logits = model(x[None].to(device)).cpu()
-        logits = F.interpolate(logits, size=label.shape, mode='bilinear', align_corners=False)[0, 0]
-        pred, true = logits > 0, label > 0.5
-        if fov is None:
-            fov = torch.ones_like(true)
-        counts = counts + torch.stack([(pred & true & fov).sum(), (pred & ~true & fov).sum(),
-                                       (~pred & true & fov).sum(), (~pred & ~true & fov).sum()]).double()[:, None]
+        native_logits = F.interpolate(logits, size=label.shape, mode='bilinear', align_corners=False)[0, 0]
+        true_native = label > 0.5
+        true_model = y[0] > 0.5
+        fov_native = torch.ones_like(true_native) if fov is None else fov
+        fov_model = (torch.ones_like(true_model) if fov is None else
+                     F.interpolate(fov[None, None].float(), size=true_model.shape, mode='nearest')[0, 0] > 0.5)
+        for t, c in cuts.items():
+            for m in modes:
+                if m == 'native_fov':
+                    out[m][t] = out[m][t] + _counts(native_logits > c, true_native, fov_native)
+                elif m == 'native_whole':
+                    out[m][t] = out[m][t] + _counts(native_logits > c, true_native, torch.ones_like(true_native))
+                elif m == 'model_whole':
+                    out[m][t] = out[m][t] + _counts(logits[0, 0] > c, true_model, torch.ones_like(true_model))
+                elif m == 'model_fov':
+                    out[m][t] = out[m][t] + _counts(logits[0, 0] > c, true_model, fov_model)
+                else:
+                    raise ValueError(m)
     model.train()
-    return metrics(counts)
+    return out
 
 
 def print_table(title, results):
