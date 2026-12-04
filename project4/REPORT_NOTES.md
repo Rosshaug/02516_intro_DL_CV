@@ -184,14 +184,3 @@ Results on 179 test potholes (`results/detection_results.json`):
     lecture's slide 91 shows it improving mAP)
   - more or better proposals (Selective Search quality mode, Edge Boxes)
   - horizontal-flip augmentation
-
----
-
-## Suggested report layout (3 pages)
-1. **Introduction + data** (short): task, dataset, split, one ground-truth figure.
-2. **Proposals (4.1):** Selective Search setup, recall/MABO figure and table,
-   choice of K = 1000, labelling thresholds, imbalance table.
-3. **Classifier (4.2):** model, crop/resize, 25/75 sampling, training setup,
-   training-curve figure, validation table, the 96.8 % baseline point.
-4. **Detection (4.3):** NMS, AP definition, PR figure, AP table, detection
-   examples, failure modes, improvements.
