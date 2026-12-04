@@ -1,103 +1,83 @@
-# Project 4.1: Object proposals
+# Project 4: Detecting potholes (R-CNN-style object detector)
 
-The scripts use the PascalVOC XML files under
-`/dtu/datasets1/02516/potholes/annotations/` and images under `images/`.
-Proposal boxes use `[xmin, ymin, xmax, ymax]` in **original-image pixel
-coordinates**; Selective Search may resize images internally, and extraction
-scales boxes back before saving them.
+A simple R-CNN-style detector following the lecture's "basic object detector":
+Selective Search proposals → crop and resize each proposal → fine-tuned
+ImageNet CNN with N+1 = 2 outputs (background, pothole) → NMS → Average
+Precision.
 
-Submit the job from `project4/` with `bsub < jobs/run_part1.sh`; the `../.venv`
-environment must be available. The course queue's `c02516_1g.10gb` application
-profile allows at most four task slots, so the script requests four CPU workers
-(the application profile also reserves a GPU although this pipeline is
-CPU-bound). The scripts can also be run individually with `--dataset_root` and
-an optional `--splits_path`.
+**Writing the report?** See [REPORT_NOTES.md](REPORT_NOTES.md). It has every
+number, figure and discussion point, so nothing needs to be re-run.
 
-Image/XML pairs are collected in sorted filename order. If
-`project4/splits.json` does not yet exist, the scripts use scikit-learn's
-`train_test_split` with `test_size=0.1, random_state=42` to make train+val/test,
-then split train+val with `test_size=0.2, random_state=42` into train/val. The
-resulting filenames and split parameters are saved to `project4/splits.json`
-and reused by all pipeline scripts. For the 665-image dataset this gives 478
-train, 120 validation, and 67 test images.
+## Layout
 
-Outputs:
+| Path | What |
+| --- | --- |
+| `src/data_utils.py` | PascalVOC parsing, deterministic train/val/test split |
+| `src/visualize.py` | Ground-truth example figures (4.1.1) |
+| `src/extract_proposals.py` | Selective Search proposals for all images (4.1.2) |
+| `src/evaluate_proposals.py` | Recall / MABO against number of proposals (4.1.3) |
+| `src/prepare_proposals.py` | Label proposals as pothole / background (4.1.4) |
+| `src/classifier.py` | Proposal crop dataset and ResNet-18 model (4.2.1–4.2.2) |
+| `src/train_classifier.py` | Balanced fine-tuning and validation metrics (4.2.2–4.2.4) |
+| `src/detect.py` | Test-set scoring, NMS from scratch, AP (4.3.1–4.3.3) |
+| `jobs/run_part{1,2,3}.sh` | LSF job scripts, one per part |
+| `splits.json` | Fixed split: 478 train / 120 val / 67 test images |
+| `figures/` | All report figures (committed) |
+| `results/*.json`, `results/test_detections.pkl` | Committed results (see below) |
 
-- `figures/gt_*.png`: example ground-truth visualizations
-- `results/proposals.pkl`: all-image Selective Search proposals and coordinate
-  metadata
-- `figures/recall_vs_k.png`, `figures/mabo_vs_k.png`, and
-  `figures/proposal_example.png`: proposal evaluation figures
-- `results/eval_summary.json`: recall at IoU 0.5/0.7 and MABO for each K
-- `results/labeled_proposals.pkl`: train/val/test records containing labeled
-  proposal boxes, labels, and original proposal indices. Labels are `1`
-  (pothole), `0` (background), and ignored proposals are omitted from the
-  records. Class counts and imbalance ratios are stored in the metadata.
+## Running
 
-## Part 1 Results & Handoff Notes for Part 2
+Run from `project4/` with the repo's uv environment (`../.venv`). The parts
+depend on each other in order:
 
-### Recommended proposal count: K = 1000
-
-On the 478-image training split (1,234 ground-truth potholes), the saved
-`results/eval_summary.json` shows this recall/MABO trade-off:
-
-| Proposals (K) | Recall@0.5 | Recall@0.7 | MABO |
-| ---: | ---: | ---: | ---: |
-| 500 | 82.3% | 48.8% | 0.661 |
-| **1000** | **86.5%** | **56.2%** | **0.693** |
-| 2000 | 87.0% | 58.2% | 0.701 |
-
-K = 1000 is the recommended elbow: doubling K to 2000 costs twice as much
-proposal processing for only +0.4 percentage points Recall@0.5 and +0.007
-MABO.
-
-### Labeled proposal format
-
-`results/labeled_proposals.pkl` is a pickle containing `metadata` and
-`splits` (`train`, `val`, `test`). Each split is a list of per-image records.
-Each record has an `image` filename, `boxes` (`N x 4` NumPy array), `labels`
-(`N`-element NumPy array), and `proposal_indices` mapping back to the original
-Selective Search order. Boxes are `[xmin, ymin, xmax, ymax]` in
-`original_image_pixels`.
-
-The detector has two classes: `0 = background` (max IoU < 0.3) and
-`1 = pothole` (max IoU >= 0.5). Ambiguous proposals (`0.3 <= max IoU < 0.5`)
-are omitted from each record. To use the recommended first 1000 proposals per
-image, filter by the preserved proposal indices:
-
-```python
-import pickle
-
-with open("results/labeled_proposals.pkl", "rb") as f:
-    proposal_data = pickle.load(f)
-
-record = next(
-    item for item in proposal_data["splits"]["train"]
-    if item["image"] == "potholes106.png"
-)
-keep = record["proposal_indices"] < 1000
-boxes = record["boxes"][keep]
-labels = record["labels"][keep]
+```bash
+bsub -app c02516_1g.10gb < jobs/run_part1.sh   # ~6 min, CPU only (Selective Search)
+bsub -app c02516_1g.10gb < jobs/run_part2.sh   # ~10 min on an A100
+bsub -app c02516_1g.10gb < jobs/run_part3.sh   # ~1 min
 ```
 
-### Class imbalance and Part 2 dataloader guidance
+If the course queue is closed, `bsub -q gpua100 < jobs/run_part2.sh` (or
+`gpul40s`) works too. **Do not use `gpuv100`**: the installed PyTorch (CUDA 13)
+does not support V100 GPUs. Selective Search needs `opencv-contrib-python-headless`,
+which is in `pyproject.toml`.
 
-Counts below are from the labeled proposals; ignored proposals are excluded
-from the positive/background counts.
+## Committed vs. regenerated results
 
-| Split | Positive | Background | Background:positive | Positive fraction | Ignored |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Train | 11,398 | 344,866 | 30.3:1 | 3.2% | 14,723 |
-| Val | 2,904 | 80,810 | 27.8:1 | 3.5% | 3,921 |
-| Test | 1,604 | 50,351 | 31.4:1 | 3.1% | 2,010 |
+`results/` is git-ignored except for the small files the report needs, which
+were added with `git add -f`:
 
-A naive classifier predicting background for every labeled validation proposal
-would achieve about 96.5% accuracy. Part 2 should address the roughly 30:1
-imbalance in sampling or loss (for example, R-CNN-style balanced mini-batches
-with 25% positive / 75% background, `WeightedRandomSampler`, or a
-class-weighted loss). Report per-class accuracy, precision, recall, and F1
-alongside overall validation classification accuracy.
+- `results/eval_summary.json`: Part 1 proposal recall/MABO for each K
+- `results/classifier_metrics.json`: Part 2 per-epoch history and final validation metrics
+- `results/detection_results.json`: Part 3 AP and related numbers
+- `results/test_detections.pkl`: Part 3 scores for every test proposal and the boxes kept after NMS (enough to recompute AP or redraw detection figures without a GPU)
 
-Reuse `project4/splits.json` unchanged across Parts 1, 2, and 3 (478 train,
-120 val, 67 test). Keep the test split untouched during training and
-validation.
+Not committed (large; regenerate with the job scripts): `proposals.pkl`
+(Part 1), `labeled_proposals.pkl` (Part 1), and `classifier.pt` (the trained
+model, 45 MB; Part 2).
+
+## Method summary
+
+- **Proposals:** OpenCV Selective Search, fast mode, image longest side resized
+  to 512 px, boxes mapped back to original pixels. The first **K = 1000**
+  proposals per image are used.
+- **Labels:** max IoU with a ground-truth box ≥ 0.5 → pothole; < 0.3 →
+  background; in between → not used.
+- **Classifier:** ImageNet-pretrained ResNet-18 with its last layer replaced
+  by a 2-class layer. Input is the proposal box cropped exactly and resized to
+  224×224 with ImageNet normalisation. No augmentation.
+- **Class imbalance:** each epoch uses all pothole proposals plus a fresh
+  random sample of 3× as many background proposals (25 % / 75 %, as in the
+  lecture).
+- **Training:** Adam, lr 1e-4, batch 64, cross-entropy, 10 epochs; the final
+  model is used.
+- **Detection:** score = softmax pothole probability for all 1000 proposals
+  per test image, no score threshold; greedy NMS at IoU 0.3; Pascal VOC
+  all-point AP at IoU 0.5.
+
+## Data format notes
+
+Boxes are `[xmin, ymin, xmax, ymax]` in original-image pixel coordinates.
+`results/labeled_proposals.pkl` holds `metadata` and `splits`
+(`train`/`val`/`test`), each a list of per-image records with `image`,
+`boxes`, `labels` (1 pothole, 0 background) and `proposal_indices` (position
+in the Selective Search order; `< 1000` selects the first 1000 proposals).

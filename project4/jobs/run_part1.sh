@@ -1,17 +1,17 @@
 #!/bin/bash
+# Submit from project4/:  mkdir -p logs && bsub -app c02516_1g.10gb < jobs/run_part1.sh
 #BSUB -q c02516
 #BSUB -J pothole_part1
-#BSUB -app c02516_1g.10gb
 #BSUB -n 4
 #BSUB -R "span[hosts=1]"
-#BSUB -R "rusage[mem=16GB]"
-#BSUB -W 12:00
+#BSUB -R "rusage[mem=2GB]"
+#BSUB -W 1:00
 #BSUB -o logs/%J.out
 #BSUB -e logs/%J.err
 
 set -euo pipefail
 
-cd ~/Documents/02516_Intro_DL_CV/02516_intro_DL_CV/project4
+cd "${LS_SUBCWD:-$(pwd)}"
 source ../.venv/bin/activate
 
 python src/visualize.py

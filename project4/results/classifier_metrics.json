@@ -1,0 +1,143 @@
+{
+  "args": {
+    "dataset_root": "/dtu/datasets1/02516/potholes",
+    "labeled_proposals": "/zhome/f6/2/145880/intro_vision/02516_intro_DL_CV/project4/results/labeled_proposals.pkl",
+    "max_proposals": "1000",
+    "background_ratio": "3",
+    "epochs": "10",
+    "batch_size": "64",
+    "lr": "0.0001",
+    "workers": "4",
+    "seed": "0"
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.15572742374037482,
+      "train_accuracy": 0.9396579628830384,
+      "val_loss": 0.09607356210608722,
+      "val_accuracy": 0.965502266373531,
+      "val_pothole_precision": 0.48135342059767844,
+      "val_pothole_recall": 0.8151401087411125,
+      "val_pothole_f1": 0.6052795031055901
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.07253278824542944,
+      "train_accuracy": 0.9732682347863617,
+      "val_loss": 0.0789577166789473,
+      "val_accuracy": 0.9729527997177212,
+      "val_pothole_precision": 0.561495673671199,
+      "val_pothole_recall": 0.7599330823923045,
+      "val_pothole_f1": 0.6458148213968367
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.048367078883921506,
+      "train_accuracy": 0.9828711696158826,
+      "val_loss": 0.10585979226539523,
+      "val_accuracy": 0.9639823032869201,
+      "val_pothole_precision": 0.4685180751735695,
+      "val_pothole_recall": 0.8184859891258888,
+      "val_pothole_f1": 0.5959196102314251
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.03580517482223937,
+      "train_accuracy": 0.987861458782909,
+      "val_loss": 0.07845024396771183,
+      "val_accuracy": 0.9767391363352604,
+      "val_pothole_precision": 0.6317633320358116,
+      "val_pothole_recall": 0.6787954830614805,
+      "val_pothole_f1": 0.6544354838709677
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.027511766048957807,
+      "train_accuracy": 0.9900194216659474,
+      "val_loss": 0.0801284425384654,
+      "val_accuracy": 0.9782998127188339,
+      "val_pothole_precision": 0.6498864496593489,
+      "val_pothole_recall": 0.7181095775826014,
+      "val_pothole_f1": 0.6822968408503874
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.028859225384642626,
+      "train_accuracy": 0.9894529564091498,
+      "val_loss": 0.07996303302390123,
+      "val_accuracy": 0.9776891132643921,
+      "val_pothole_precision": 0.6506655909640984,
+      "val_pothole_recall": 0.6746131325805103,
+      "val_pothole_f1": 0.6624229979466119
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.020921028518064908,
+      "train_accuracy": 0.9927168752697454,
+      "val_loss": 0.07340757064955086,
+      "val_accuracy": 0.9787476589854246,
+      "val_pothole_precision": 0.6725219573400251,
+      "val_pothole_recall": 0.6725219573400251,
+      "val_pothole_f1": 0.6725219573400251
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.02241135970523551,
+      "train_accuracy": 0.9922583081570997,
+      "val_loss": 0.07320330519851218,
+      "val_accuracy": 0.9808918926254648,
+      "val_pothole_precision": 0.7245317496573778,
+      "val_pothole_recall": 0.6633207862818904,
+      "val_pothole_f1": 0.6925764192139738
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.020130960130079274,
+      "train_accuracy": 0.9929326715580492,
+      "val_loss": 0.06832420491396991,
+      "val_accuracy": 0.9815161631788942,
+      "val_pothole_precision": 0.7257569109258447,
+      "val_pothole_recall": 0.6917607695524886,
+      "val_pothole_f1": 0.7083511777301927
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.016408654512885965,
+      "train_accuracy": 0.9944432455761761,
+      "val_loss": 0.07096863343524148,
+      "val_accuracy": 0.9806883261406508,
+      "val_pothole_precision": 0.72,
+      "val_pothole_recall": 0.6624843161856964,
+      "val_pothole_f1": 0.6900457416684818
+    }
+  ],
+  "final_val": {
+    "loss": 0.07096863343524148,
+    "accuracy": 0.9806883261406508,
+    "per_class": {
+      "background": {
+        "precision": 0.988711076294659,
+        "recall": 0.9913598429062347,
+        "f1": 0.9900336879556804,
+        "support": 71295
+      },
+      "pothole": {
+        "precision": 0.72,
+        "recall": 0.6624843161856964,
+        "f1": 0.6900457416684818,
+        "support": 2391
+      }
+    },
+    "confusion_matrix": [
+      [
+        70679,
+        616
+      ],
+      [
+        807,
+        1584
+      ]
+    ]
+  }
+}
