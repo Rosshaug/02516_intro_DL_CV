@@ -17,4 +17,5 @@ dependencies = [
     "ipywidgets",
     "scikit-learn>=1.9.1",
     "torchsummary",
+    "opencv-contrib-python-headless>=5.1.0.95",
 ]

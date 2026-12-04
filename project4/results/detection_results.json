@@ -1,0 +1,12 @@
+{
+  "ap_iou": 0.5,
+  "nms_iou": 0.3,
+  "max_proposals": 1000,
+  "AP": 0.3788602250314831,
+  "AP_without_nms": 0.10064108456006651,
+  "max_recall": 0.7430167597765364,
+  "proposal_recall_upper_bound": 0.8659217877094972,
+  "num_ground_truth": 179,
+  "detections_before_nms": 45137,
+  "detections_after_nms": 12729
+}
